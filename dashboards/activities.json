@@ -1425,178 +1425,18 @@
         "type": "grafana-postgresql-datasource",
         "uid": "garmin_timescaledb"
       },
-      "description": "The line color shows the heart rate zone. The zone limits come from the activity.",
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 0,
-            "gradientMode": "scheme",
-            "lineWidth": 3,
-            "showPoints": "never",
-            "spanNulls": false,
-            "thresholdsStyle": {
-              "mode": "off"
-            },
-            "lineStyle": {
-              "fill": "solid"
-            }
-          },
-          "decimals": 0,
-          "unit": "suffix: bpm"
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Elapsed"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dthms"
-              }
-            ]
-          }
-        ]
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 24,
-        "x": 0,
-        "y": 28
-      },
-      "id": 45,
-      "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": false
-        },
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        },
-        "xField": "Elapsed"
-      },
-      "pluginVersion": "13.0.2",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "garmin_timescaledb"
-          },
-          "editorMode": "code",
-          "rawQuery": true,
-          "rawSql": "SELECT \"timestamp\" AS \"Time\", extract(epoch FROM \"timestamp\" - (SELECT \"startTimeGMT\" FROM garmin.activities WHERE \"activityId\" = ${Activity:sqlstring})) AS \"Elapsed\", heart_rate AS \"Heart rate\"\nFROM garmin.fit_record\nWHERE \"activityId\" = ${Activity:sqlstring}\nORDER BY \"timestamp\"",
-          "format": "table",
-          "hide": false
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "garmin_timescaledb"
-          },
-          "editorMode": "code",
-          "rawQuery": true,
-          "rawSql": "SELECT a.\"startTimeGMT\" AS \"Time\", max(z.\"zoneLowBoundary\") FILTER (WHERE z.\"zoneNumber\" = 1) AS \"Zone 1\", max(z.\"zoneLowBoundary\") FILTER (WHERE z.\"zoneNumber\" = 2) AS \"Zone 2\", max(z.\"zoneLowBoundary\") FILTER (WHERE z.\"zoneNumber\" = 3) AS \"Zone 3\", max(z.\"zoneLowBoundary\") FILTER (WHERE z.\"zoneNumber\" = 4) AS \"Zone 4\", max(z.\"zoneLowBoundary\") FILTER (WHERE z.\"zoneNumber\" = 5) AS \"Zone 5\"\nFROM garmin.activities a JOIN garmin.\"hrTimeInZones\" z USING (\"activityId\")\nWHERE a.\"activityId\" = ${Activity:sqlstring}\nGROUP BY a.\"startTimeGMT\"",
-          "format": "table",
-          "hide": false
-        }
-      ],
-      "title": "Heart rate",
-      "transformations": [
-        {
-          "id": "configFromData",
-          "options": {
-            "applyTo": {
-              "id": "byName",
-              "options": "Heart rate"
-            },
-            "configRefId": "B",
-            "mappings": [
-              {
-                "fieldName": "Zone 1",
-                "handlerArguments": {
-                  "threshold": {
-                    "color": "blue"
-                  }
-                },
-                "handlerKey": "threshold1"
-              },
-              {
-                "fieldName": "Zone 2",
-                "handlerArguments": {
-                  "threshold": {
-                    "color": "green"
-                  }
-                },
-                "handlerKey": "threshold1"
-              },
-              {
-                "fieldName": "Zone 3",
-                "handlerArguments": {
-                  "threshold": {
-                    "color": "yellow"
-                  }
-                },
-                "handlerKey": "threshold1"
-              },
-              {
-                "fieldName": "Zone 4",
-                "handlerArguments": {
-                  "threshold": {
-                    "color": "orange"
-                  }
-                },
-                "handlerKey": "threshold1"
-              },
-              {
-                "fieldName": "Zone 5",
-                "handlerArguments": {
-                  "threshold": {
-                    "color": "red"
-                  }
-                },
-                "handlerKey": "threshold1"
-              }
-            ]
-          }
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true
-            }
-          }
-        }
-      ],
-      "type": "trend"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "garmin_timescaledb"
-      },
-      "description": "Pace for each moment of the activity. Faster paces are higher. Moments slower than 30:00 per mile are left out. The Business Charts plugin draws it.",
+      "description": "Heart rate uses activity zones. Pace uses minutes per mile. Both plots share elapsed time.",
       "fieldConfig": {
         "defaults": {},
         "overrides": []
       },
       "gridPos": {
-        "h": 7,
+        "h": 15,
         "w": 24,
         "x": 0,
-        "y": 36
+        "y": 28
       },
-      "id": 47,
+      "id": 123,
       "options": {
         "baidu": {
           "callback": "bmapReady",
@@ -1610,7 +1450,7 @@
           "key": "",
           "plugin": "AMap.Scale,AMap.ToolBar"
         },
-        "getOption": "const frame = context.panel.data.series[0];\nconst field = (name) => frame?.fields.find((item) => item.name === name);\nif (!field('Pace')) {\n  return {};\n}\n\nconst theme = context.grafana.theme;\nconst text = theme.colors.text.secondary;\nconst color = (name) => theme.visualization.getColorByName(name);\nconst elapsed = Array.from(field('Elapsed').values);\nconst paces = Array.from(field('Pace').values);\nconst clock = (seconds) => {\n  const total = Math.round(seconds);\n  const hours = Math.floor(total / 3600);\n  const minutes = String(Math.floor((total % 3600) / 60)).padStart(hours ? 2 : 1, '0');\n  const rest = `${minutes}:${String(total % 60).padStart(2, '0')}`;\n  return hours ? `${hours}:${rest}` : rest;\n};\n\nreturn {\n  backgroundColor: 'transparent',\n  tooltip: { formatter: (item) => `${clock(item.value[0])}<br/>${clock(item.value[1])} /mi` },\n  grid: { left: 8, right: 16, top: 8, bottom: 8, containLabel: true },\n  visualMap: {\n    show: false,\n    dimension: 1,\n    pieces: [\n      { lt: 1159, color: color('semi-dark-green') },\n      { gte: 1159, lt: 1609, color: color('light-green') },\n      { gte: 1609, color: color('#EAB839') },\n    ],\n  },\n  xAxis: {\n    type: 'value',\n    min: 0,\n    max: 'dataMax',\n    axisLabel: { color: text, formatter: clock },\n    splitLine: { show: false },\n  },\n  // Inverse puts faster paces on top. The query leaves out paces slower than 30:00 per mile.\n  yAxis: {\n    type: 'value',\n    inverse: true,\n    min: (range) => Math.floor(range.min / 60) * 60,\n    max: (range) => Math.min(1800, Math.ceil(range.max / 60) * 60),\n    axisLabel: { color: text, formatter: clock },\n    splitLine: { lineStyle: { color: theme.colors.border.weak } },\n  },\n  series: [{ type: 'scatter', symbolSize: 5, data: elapsed.map((value, index) => [value, paces[index]]) }],\n};\n",
+        "getOption": "const frames = context.panel.data.series;\nconst field = (frame, name) => frame?.fields.find((item) => item.name === name);\nconst frame = frames.find((item) => field(item, 'Elapsed'));\nif (!field(frame, 'Heart rate')) {\n  return {};\n}\n\nconst zoneFrame = frames.find((item) => field(item, 'Zone 2'));\nconst elapsed = Array.from(field(frame, 'Elapsed').values);\nconst heartRates = Array.from(field(frame, 'Heart rate').values);\nconst paces = Array.from(field(frame, 'Pace').values);\nconst heartMin = heartRates.reduce((min, value) => Number.isFinite(value) ? Math.min(min, value) : min, Infinity);\nconst heartMax = heartRates.reduce((max, value) => Number.isFinite(value) ? Math.max(max, value) : max, -Infinity);\nif (!elapsed.length) {\n  return {};\n}\n\nconst theme = context.grafana.theme;\nconst text = theme.colors.text.secondary;\nconst color = (name) => theme.visualization.getColorByName(name);\nconst clock = (seconds) => {\n  const total = Math.round(seconds);\n  const hours = Math.floor(total / 3600);\n  const minutes = String(Math.floor((total % 3600) / 60)).padStart(hours ? 2 : 1, '0');\n  const rest = `${minutes}:${String(total % 60).padStart(2, '0')}`;\n  return hours ? `${hours}:${rest}` : rest;\n};\nconst limits = [2, 3, 4, 5].map((zone) => field(zoneFrame, `Zone ${zone}`)?.values[0]);\nconst hasZones = limits.every(Number.isFinite) && limits.every((value, index) => !index || value > limits[index - 1]);\nconst visualMap = [\n  {\n    type: 'piecewise',\n    show: false,\n    seriesIndex: 1,\n    dimension: 1,\n    pieces: [\n      { lt: 1159, color: color('semi-dark-green') },\n      { gte: 1159, lt: 1609, color: color('light-green') },\n      { gte: 1609, color: color('#EAB839') },\n    ],\n  },\n];\nif (hasZones) {\n  visualMap.unshift({\n    type: 'piecewise',\n    show: false,\n    seriesIndex: 0,\n    dimension: 1,\n    pieces: [\n      { lt: limits[0], color: color('blue') },\n      { gte: limits[0], lt: limits[1], color: color('green') },\n      { gte: limits[1], lt: limits[2], color: color('yellow') },\n      { gte: limits[2], lt: limits[3], color: color('orange') },\n      { gte: limits[3], color: color('red') },\n    ],\n  });\n}\n\nreturn {\n  backgroundColor: 'transparent',\n  tooltip: {\n    trigger: 'axis',\n    axisPointer: { type: 'line' },\n    formatter: (items) => {\n      const index = items[0]?.dataIndex;\n      if (index == null) {\n        return '';\n      }\n      return [\n        clock(elapsed[index]),\n        heartRates[index] == null ? null : `Heart rate: ${Math.round(heartRates[index])} bpm`,\n        paces[index] == null ? null : `Pace: ${clock(paces[index])} /mi`,\n      ].filter(Boolean).join('<br/>');\n    },\n  },\n  axisPointer: { link: [{ xAxisIndex: [0, 1] }] },\n  visualMap,\n  grid: [\n    { left: 88, right: 16, top: 20, height: '38%' },\n    { left: 88, right: 16, top: '55%', bottom: 32 },\n  ],\n  xAxis: [\n    {\n      type: 'value',\n      gridIndex: 0,\n      min: 0,\n      max: elapsed[elapsed.length - 1],\n      axisLabel: { show: false },\n      axisTick: { show: false },\n      splitLine: { show: false },\n    },\n    {\n      type: 'value',\n      gridIndex: 1,\n      min: 0,\n      max: elapsed[elapsed.length - 1],\n      name: 'Elapsed',\n      nameLocation: 'middle',\n      nameGap: 25,\n      nameTextStyle: { color: text },\n      axisLabel: { color: text, formatter: clock },\n      splitLine: { show: false },\n    },\n  ],\n  yAxis: [\n    {\n      type: 'value',\n      gridIndex: 0,\n      name: 'Heart rate (bpm)',\n      nameLocation: 'middle',\n      nameGap: 55,\n      nameTextStyle: { color: text },\n      min: Number.isFinite(heartMin) ? heartMin : undefined,\n      max: Number.isFinite(heartMax) ? heartMax : undefined,\n      axisLabel: { color: text },\n      splitLine: { lineStyle: { color: theme.colors.border.weak } },\n    },\n    {\n      type: 'value',\n      gridIndex: 1,\n      name: 'Pace (min/mi)',\n      nameLocation: 'middle',\n      nameGap: 55,\n      nameTextStyle: { color: text },\n      inverse: true,\n      min: (range) => Number.isFinite(range.min) ? Math.floor(range.min / 60) * 60 : 0,\n      max: (range) => Number.isFinite(range.max) ? Math.min(1800, Math.ceil(range.max / 60) * 60) : 1800,\n      axisLabel: { color: text, formatter: clock },\n      splitLine: { lineStyle: { color: theme.colors.border.weak } },\n    },\n  ],\n  series: [\n    {\n      name: 'Heart rate',\n      type: 'line',\n      xAxisIndex: 0,\n      yAxisIndex: 0,\n      showSymbol: false,\n      color: color('light-red'),\n      lineStyle: { width: 2 },\n      data: elapsed.map((value, index) => [value, heartRates[index]]),\n    },\n    {\n      name: 'Pace',\n      type: 'scatter',\n      xAxisIndex: 1,\n      yAxisIndex: 1,\n      symbolSize: 5,\n      data: elapsed.map((value, index) => [value, paces[index]]),\n    },\n  ],\n};\n",
         "google": {
           "callback": "gmapReady",
           "key": ""
@@ -1630,6 +1470,18 @@
       "pluginVersion": "7.2.5",
       "targets": [
         {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "garmin_timescaledb"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT extract(epoch FROM \"timestamp\" - (SELECT \"startTimeGMT\" FROM garmin.activities WHERE \"activityId\" = ${Activity:sqlstring})) AS \"Elapsed\", heart_rate AS \"Heart rate\", CASE WHEN coalesce(enhanced_speed, speed) > 0.894 THEN 1609.344 / coalesce(enhanced_speed, speed) END AS \"Pace\"\nFROM garmin.fit_record\nWHERE \"activityId\" = ${Activity:sqlstring}\nORDER BY \"timestamp\"",
+          "format": "table",
+          "hide": false
+        },
+        {
           "refId": "B",
           "datasource": {
             "type": "grafana-postgresql-datasource",
@@ -1637,12 +1489,12 @@
           },
           "editorMode": "code",
           "rawQuery": true,
-          "rawSql": "SELECT extract(epoch FROM \"timestamp\" - (SELECT \"startTimeGMT\" FROM garmin.activities WHERE \"activityId\" = ${Activity:sqlstring})) AS \"Elapsed\", 1609.344 / coalesce(enhanced_speed, speed) AS \"Pace\"\nFROM garmin.fit_record\nWHERE \"activityId\" = ${Activity:sqlstring} AND coalesce(enhanced_speed, speed) > 0.894\nORDER BY \"timestamp\"",
+          "rawSql": "SELECT a.\"startTimeGMT\" AS \"Time\", max(z.\"zoneLowBoundary\") FILTER (WHERE z.\"zoneNumber\" = 1) AS \"Zone 1\", max(z.\"zoneLowBoundary\") FILTER (WHERE z.\"zoneNumber\" = 2) AS \"Zone 2\", max(z.\"zoneLowBoundary\") FILTER (WHERE z.\"zoneNumber\" = 3) AS \"Zone 3\", max(z.\"zoneLowBoundary\") FILTER (WHERE z.\"zoneNumber\" = 4) AS \"Zone 4\", max(z.\"zoneLowBoundary\") FILTER (WHERE z.\"zoneNumber\" = 5) AS \"Zone 5\"\nFROM garmin.activities a JOIN garmin.\"hrTimeInZones\" z USING (\"activityId\")\nWHERE a.\"activityId\" = ${Activity:sqlstring}\nGROUP BY a.\"startTimeGMT\"",
           "format": "table",
           "hide": false
         }
       ],
-      "title": "Pace (min/mi)",
+      "title": "Heart rate and pace",
       "type": "volkovlabs-echarts-panel"
     },
     {
@@ -2461,7 +2313,7 @@
         "type": "grafana-postgresql-datasource",
         "uid": "garmin_timescaledb"
       },
-      "description": "The fastest stretch at each standard distance in this run. Distances above the activity total do not appear.",
+      "description": "The fastest stretch at each standard distance in this run. Distances above the activity total do not appear. Time and distance columns locate each effort within the activity.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -2472,7 +2324,48 @@
             "inspect": false
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byNames",
+              "options": {
+                "mode": "include",
+                "names": [
+                  "Start time",
+                  "End time"
+                ]
+              }
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dthms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byNames",
+              "options": {
+                "mode": "include",
+                "names": [
+                  "Start distance",
+                  "End distance"
+                ]
+              }
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "lengthmi"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 7,
@@ -2495,90 +2388,13 @@
           },
           "editorMode": "code",
           "rawQuery": true,
-          "rawSql": "SELECT e.distance AS \"Distance\", e.duration AS \"Time\", e.pace AS \"Pace\"\nFROM garmin.best_effort e JOIN garmin.activities a ON a.\"activityId\" = e.activity_id\nWHERE e.activity_id = ${Activity:sqlstring} AND e.meters <= a.distance\nORDER BY e.meters",
+          "rawSql": "SELECT e.distance AS \"Distance\", e.duration AS \"Time\", e.pace AS \"Pace\", extract(epoch FROM (e.start_time - a.\"startTimeGMT\")) AS \"Start time\", extract(epoch FROM (e.end_time - a.\"startTimeGMT\")) AS \"End time\", e.start_meters / 1609.344 AS \"Start distance\", e.end_meters / 1609.344 AS \"End distance\"\nFROM garmin.best_effort e JOIN garmin.activities a ON a.\"activityId\" = e.activity_id\nWHERE e.activity_id = ${Activity:sqlstring} AND e.meters <= a.distance AND (e.end_meters IS NULL OR e.end_meters <= a.distance)\nORDER BY e.meters",
           "format": "table",
           "hide": false
         }
       ],
       "title": "Fastest efforts",
       "type": "table"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "garmin_timescaledb"
-      },
-      "description": "Heart rate uses activity zones. Pace uses minutes per mile. Both plots share elapsed time.",
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 15,
-        "w": 24,
-        "x": 0,
-        "y": 114
-      },
-      "id": 123,
-      "options": {
-        "baidu": {
-          "callback": "bmapReady",
-          "key": ""
-        },
-        "editor": {
-          "format": "auto"
-        },
-        "editorMode": "code",
-        "gaode": {
-          "key": "",
-          "plugin": "AMap.Scale,AMap.ToolBar"
-        },
-        "getOption": "const frames = context.panel.data.series;\nconst field = (frame, name) => frame?.fields.find((item) => item.name === name);\nconst frame = frames.find((item) => field(item, 'Elapsed'));\nif (!field(frame, 'Heart rate')) {\n  return {};\n}\n\nconst zoneFrame = frames.find((item) => field(item, 'Zone 2'));\nconst elapsed = Array.from(field(frame, 'Elapsed').values);\nconst heartRates = Array.from(field(frame, 'Heart rate').values);\nconst paces = Array.from(field(frame, 'Pace').values);\nconst heartMin = heartRates.reduce((min, value) => Number.isFinite(value) ? Math.min(min, value) : min, Infinity);\nconst heartMax = heartRates.reduce((max, value) => Number.isFinite(value) ? Math.max(max, value) : max, -Infinity);\nif (!elapsed.length) {\n  return {};\n}\n\nconst theme = context.grafana.theme;\nconst text = theme.colors.text.secondary;\nconst color = (name) => theme.visualization.getColorByName(name);\nconst clock = (seconds) => {\n  const total = Math.round(seconds);\n  const hours = Math.floor(total / 3600);\n  const minutes = String(Math.floor((total % 3600) / 60)).padStart(hours ? 2 : 1, '0');\n  const rest = `${minutes}:${String(total % 60).padStart(2, '0')}`;\n  return hours ? `${hours}:${rest}` : rest;\n};\nconst limits = [2, 3, 4, 5].map((zone) => field(zoneFrame, `Zone ${zone}`)?.values[0]);\nconst hasZones = limits.every(Number.isFinite) && limits.every((value, index) => !index || value > limits[index - 1]);\nconst visualMap = [\n  {\n    type: 'piecewise',\n    show: false,\n    seriesIndex: 1,\n    dimension: 1,\n    pieces: [\n      { lt: 1159, color: color('semi-dark-green') },\n      { gte: 1159, lt: 1609, color: color('light-green') },\n      { gte: 1609, color: color('#EAB839') },\n    ],\n  },\n];\nif (hasZones) {\n  visualMap.unshift({\n    type: 'piecewise',\n    show: false,\n    seriesIndex: 0,\n    dimension: 1,\n    pieces: [\n      { lt: limits[0], color: color('blue') },\n      { gte: limits[0], lt: limits[1], color: color('green') },\n      { gte: limits[1], lt: limits[2], color: color('yellow') },\n      { gte: limits[2], lt: limits[3], color: color('orange') },\n      { gte: limits[3], color: color('red') },\n    ],\n  });\n}\n\nreturn {\n  backgroundColor: 'transparent',\n  tooltip: {\n    trigger: 'axis',\n    axisPointer: { type: 'line' },\n    formatter: (items) => {\n      const index = items[0]?.dataIndex;\n      if (index == null) {\n        return '';\n      }\n      return [\n        clock(elapsed[index]),\n        heartRates[index] == null ? null : `Heart rate: ${Math.round(heartRates[index])} bpm`,\n        paces[index] == null ? null : `Pace: ${clock(paces[index])} /mi`,\n      ].filter(Boolean).join('<br/>');\n    },\n  },\n  axisPointer: { link: [{ xAxisIndex: [0, 1] }] },\n  visualMap,\n  grid: [\n    { left: 88, right: 16, top: 20, height: '38%' },\n    { left: 88, right: 16, top: '55%', bottom: 32 },\n  ],\n  xAxis: [\n    {\n      type: 'value',\n      gridIndex: 0,\n      min: 0,\n      max: elapsed[elapsed.length - 1],\n      axisLabel: { show: false },\n      axisTick: { show: false },\n      splitLine: { show: false },\n    },\n    {\n      type: 'value',\n      gridIndex: 1,\n      min: 0,\n      max: elapsed[elapsed.length - 1],\n      name: 'Elapsed',\n      nameLocation: 'middle',\n      nameGap: 25,\n      nameTextStyle: { color: text },\n      axisLabel: { color: text, formatter: clock },\n      splitLine: { show: false },\n    },\n  ],\n  yAxis: [\n    {\n      type: 'value',\n      gridIndex: 0,\n      name: 'Heart rate (bpm)',\n      nameLocation: 'middle',\n      nameGap: 55,\n      nameTextStyle: { color: text },\n      min: Number.isFinite(heartMin) ? heartMin : undefined,\n      max: Number.isFinite(heartMax) ? heartMax : undefined,\n      axisLabel: { color: text },\n      splitLine: { lineStyle: { color: theme.colors.border.weak } },\n    },\n    {\n      type: 'value',\n      gridIndex: 1,\n      name: 'Pace (min/mi)',\n      nameLocation: 'middle',\n      nameGap: 55,\n      nameTextStyle: { color: text },\n      inverse: true,\n      min: (range) => Number.isFinite(range.min) ? Math.floor(range.min / 60) * 60 : 0,\n      max: (range) => Number.isFinite(range.max) ? Math.min(1800, Math.ceil(range.max / 60) * 60) : 1800,\n      axisLabel: { color: text, formatter: clock },\n      splitLine: { lineStyle: { color: theme.colors.border.weak } },\n    },\n  ],\n  series: [\n    {\n      name: 'Heart rate',\n      type: 'line',\n      xAxisIndex: 0,\n      yAxisIndex: 0,\n      showSymbol: false,\n      color: color('light-red'),\n      lineStyle: { width: 2 },\n      data: elapsed.map((value, index) => [value, heartRates[index]]),\n    },\n    {\n      name: 'Pace',\n      type: 'scatter',\n      xAxisIndex: 1,\n      yAxisIndex: 1,\n      symbolSize: 5,\n      data: elapsed.map((value, index) => [value, paces[index]]),\n    },\n  ],\n};\n",
-        "google": {
-          "callback": "gmapReady",
-          "key": ""
-        },
-        "map": "none",
-        "renderer": "canvas",
-        "themeEditor": {
-          "config": "{}",
-          "name": "default"
-        },
-        "visualEditor": {
-          "code": "",
-          "dataset": [],
-          "series": []
-        }
-      },
-      "pluginVersion": "7.2.5",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "garmin_timescaledb"
-          },
-          "editorMode": "code",
-          "rawQuery": true,
-          "rawSql": "SELECT extract(epoch FROM \"timestamp\" - (SELECT \"startTimeGMT\" FROM garmin.activities WHERE \"activityId\" = ${Activity:sqlstring})) AS \"Elapsed\", heart_rate AS \"Heart rate\", CASE WHEN coalesce(enhanced_speed, speed) > 0.894 THEN 1609.344 / coalesce(enhanced_speed, speed) END AS \"Pace\"\nFROM garmin.fit_record\nWHERE \"activityId\" = ${Activity:sqlstring}\nORDER BY \"timestamp\"",
-          "format": "table",
-          "hide": false
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "garmin_timescaledb"
-          },
-          "editorMode": "code",
-          "rawQuery": true,
-          "rawSql": "SELECT a.\"startTimeGMT\" AS \"Time\", max(z.\"zoneLowBoundary\") FILTER (WHERE z.\"zoneNumber\" = 1) AS \"Zone 1\", max(z.\"zoneLowBoundary\") FILTER (WHERE z.\"zoneNumber\" = 2) AS \"Zone 2\", max(z.\"zoneLowBoundary\") FILTER (WHERE z.\"zoneNumber\" = 3) AS \"Zone 3\", max(z.\"zoneLowBoundary\") FILTER (WHERE z.\"zoneNumber\" = 4) AS \"Zone 4\", max(z.\"zoneLowBoundary\") FILTER (WHERE z.\"zoneNumber\" = 5) AS \"Zone 5\"\nFROM garmin.activities a JOIN garmin.\"hrTimeInZones\" z USING (\"activityId\")\nWHERE a.\"activityId\" = ${Activity:sqlstring}\nGROUP BY a.\"startTimeGMT\"",
-          "format": "table",
-          "hide": false
-        }
-      ],
-      "title": "Heart rate and pace",
-      "type": "volkovlabs-echarts-panel"
     }
   ],
   "refresh": "5m",

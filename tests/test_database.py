@@ -126,10 +126,25 @@ class DatabaseTests(unittest.TestCase):
         derive(self.store, [Distance("1 km", 1000)])
         derive(self.store, [Distance("1 km", 1000)])
         rows = self.connection.execute(
-            "SELECT seconds FROM garmin.best_effort "
+            "SELECT seconds, start_time, end_time, start_meters, end_meters "
+            "FROM garmin.best_effort "
             "WHERE activity_id IN (1, 2) ORDER BY activity_id"
         ).fetchall()
         self.assertEqual([row["seconds"] for row in rows], [400, 300])
+        self.assertEqual(
+            [(row["start_meters"], row["end_meters"]) for row in rows],
+            [(0, 1000), (0, 1000)],
+        )
+        self.assertEqual(
+            [(row["start_time"], row["end_time"]) for row in rows],
+            [
+                (self.at, self.at + timedelta(seconds=400)),
+                (
+                    self.at + timedelta(days=1),
+                    self.at + timedelta(days=1, seconds=300),
+                ),
+            ],
+        )
         for name, query in dashboard_queries():
             with self.subTest(query=name):
                 self.connection.execute(cast(LiteralString, expand(query))).fetchall()
@@ -161,6 +176,16 @@ class DatabaseTests(unittest.TestCase):
         activity_query = cast(LiteralString, expand(query, "2"))
         rows = self.connection.execute(activity_query).fetchall()
         self.assertEqual([row["Distance"] for row in rows], ["1 km"])
+        self.assertEqual((rows[0]["Start time"], rows[0]["End time"]), (0, 300))
+        self.assertEqual(rows[0]["Start distance"], 0)
+        self.assertAlmostEqual(rows[0]["End distance"], 1000 / 1609.344)
+        self.connection.execute(
+            "UPDATE garmin.best_effort SET end_meters = 1200 WHERE activity_id = 2"
+        )
+        self.assertEqual(self.connection.execute(activity_query).fetchall(), [])
+        self.connection.execute(
+            "UPDATE garmin.best_effort SET end_meters = 1000 WHERE activity_id = 2"
+        )
         self.connection.execute(
             'UPDATE garmin.activities SET distance = 900 WHERE "activityId" = 2'
         )

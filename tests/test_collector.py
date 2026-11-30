@@ -1,9 +1,10 @@
 import struct
 import unittest
+from datetime import UTC, datetime
 
 from fitdecode.utils import compute_crc
 
-from garmin_grafana.derive import Point, fastest_window
+from garmin_grafana.derive import Distance, Point, best_efforts, fastest_window
 from garmin_grafana.project import fit, project
 
 
@@ -19,8 +20,22 @@ class ProjectionTests(unittest.TestCase):
         window = fastest_window(points, 200)
         self.assertIsNotNone(window)
         assert window is not None
-        self.assertEqual((window.seconds, window.meters), (40, 200))
+        self.assertEqual(
+            (
+                window.seconds,
+                window.meters,
+                window.start_time,
+                window.end_time,
+                window.start_meters,
+                window.end_meters,
+            ),
+            (40, 200, 300, 340, 200, 400),
+        )
         self.assertIsNone(fastest_window(points, 500))
+        effort = best_efforts(points, [Distance("200 m", 200)])[0]
+        self.assertEqual(effort["start_time"], datetime.fromtimestamp(300, UTC))
+        self.assertEqual(effort["end_time"], datetime.fromtimestamp(340, UTC))
+        self.assertEqual((effort["start_meters"], effort["end_meters"]), (200, 400))
 
     def test_positional_arrays_use_descriptors(self) -> None:
         descriptors = [

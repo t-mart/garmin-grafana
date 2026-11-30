@@ -14,7 +14,9 @@ Import the JSON files without a datasource selector.
 Activities shows the selected activity, independent of the dashboard time range.
 Its variable uses SQL `__text` and `__value` columns for the label and activity ID.
 Its Fastest efforts table shows standard distances up to the reported activity distance.
-Heart rate and pace also share elapsed time in one panel. Each plot keeps its value colors.
+Start time and End time show elapsed time from the activity start.
+Start distance and End distance show the cumulative miles used by the effort calculation.
+Heart rate and pace share elapsed time in one panel. Each plot keeps its value colors.
 Day shows the samples within the time range. Its default time range is today.
 Its stat tiles show the last day in the time range and the night that ends on that day. Today counts so far.
 Health shows metrics within the time range. Daily averages include complete local days and exclude today.
@@ -35,7 +37,7 @@ The queries read tables in the `garmin` schema. Distances, speeds, temperatures,
 Vertical oscillation uses centimeters. Stride length uses meters.
 The tables keep the Garmin and FIT units. The queries convert them.
 
-The Health sleep chart, the Trends sleep schedule, and the Activities pace chart require the Business Charts plugin (`volkovlabs-echarts-panel`).
+The Health sleep chart, the Trends sleep schedule, and the Activities heart rate and pace chart require the Business Charts plugin (`volkovlabs-echarts-panel`).
 The Health sleep chart samples the Garmin sleep levels every five minutes and shows local clock times on a reference day.
 
 Links between dashboards use the URLs above. If a dashboard UID changes, update those links.

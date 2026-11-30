@@ -39,8 +39,17 @@ CREATE TABLE IF NOT EXISTS garmin.best_effort (
     seconds double precision NOT NULL,
     duration text NOT NULL,
     pace text NOT NULL,
+    start_time timestamptz,
+    end_time timestamptz,
+    start_meters double precision,
+    end_meters double precision,
     PRIMARY KEY (activity_id, distance)
 );
+ALTER TABLE garmin.best_effort
+    ADD COLUMN IF NOT EXISTS start_time timestamptz,
+    ADD COLUMN IF NOT EXISTS end_time timestamptz,
+    ADD COLUMN IF NOT EXISTS start_meters double precision,
+    ADD COLUMN IF NOT EXISTS end_meters double precision;
 
 CREATE TABLE IF NOT EXISTS garmin.activities (
     "activityId" bigint NOT NULL,

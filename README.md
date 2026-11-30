@@ -22,6 +22,8 @@ uv run --env-file .env.local garmin-grafana login
 uv run --env-file .env.local garmin-grafana
 ```
 
+Run `init` again after a schema update.
+
 Set these environment variables in `.env.local` or the container environment:
 
 | Variable | Purpose | Default |
@@ -41,7 +43,8 @@ The default categories match the upstream collector. Additional categories inclu
 All tables are in the `garmin` schema. All responses enter `garmin.responses`. Original activity files enter `garmin.files`.
 The collector projects each Garmin document into relational tables with the Garmin names, for example `garmin."heartRateValues"."heartrate"`.
 FIT messages enter tables with a `fit_` prefix and FIT SDK field names, for example `garmin.fit_record.heart_rate`.
-Best efforts enter `garmin.best_effort`. Activity weather enters `garmin.activity_weather`.
+Best efforts enter `garmin.best_effort`. Each effort includes the start and end FIT sample times and distances.
+Activity weather enters `garmin.activity_weather`.
 The additional categories stay in the archive only. Use `rebuild` to fill the tables again from the archive.
 
 Use `login` in a terminal if Garmin requires MFA. Retain the token directory between container runs.

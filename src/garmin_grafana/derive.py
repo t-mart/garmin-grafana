@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from .storage import Fields, Rows, Store, digest
 
 METERS_PER_MILE = 1609.344
+BEST_EFFORT_VERSION = 3
 WEATHER_URL = "https://historical-forecast-api.open-meteo.com/v1/forecast"
 WEATHER_VARIABLES = (
     "temperature_2m",
@@ -41,6 +42,10 @@ class Point:
 class Window:
     seconds: float
     meters: float
+    start_time: float
+    end_time: float
+    start_meters: float
+    end_meters: float
 
 
 def fastest_window(points: Sequence[Point], meters: float) -> Window | None:
@@ -54,7 +59,14 @@ def fastest_window(points: Sequence[Point], meters: float) -> Window | None:
             continue
         seconds = point.time - points[start].time
         if best is None or seconds < best.seconds:
-            best = Window(seconds=seconds, meters=covered)
+            best = Window(
+                seconds=seconds,
+                meters=covered,
+                start_time=points[start].time,
+                end_time=point.time,
+                start_meters=points[start].meters,
+                end_meters=point.meters,
+            )
     return best
 
 
@@ -102,12 +114,21 @@ def best_efforts(
                     "seconds": window.seconds,
                     "duration": format_duration(window.seconds),
                     "pace": format_pace(window.seconds, window.meters),
+                    "start_time": datetime.fromtimestamp(window.start_time, UTC),
+                    "end_time": datetime.fromtimestamp(window.end_time, UTC),
+                    "start_meters": window.start_meters,
+                    "end_meters": window.end_meters,
                 }
             )
     return efforts
 
 
 def derive(store: Store, distances: Sequence[Distance]) -> None:
+    columns = {"start_time", "end_time", "start_meters", "end_meters"}
+    if not columns.issubset(store.columns.get("best_effort", {})):
+        raise RuntimeError(
+            "Run garmin-grafana init before derive to add effort columns."
+        )
     activities = store.connection.execute(
         'SELECT a."activityId", t."typeKey" FROM garmin.activities a '
         'LEFT JOIN garmin."activityType" t ON t."typeId" = a."activityType"'
@@ -116,6 +137,7 @@ def derive(store: Store, distances: Sequence[Distance]) -> None:
         entity = activity["activityId"]
         marker = digest(
             [
+                BEST_EFFORT_VERSION,
                 store.state(f"activity:{entity}"),
                 [(distance.label, distance.meters) for distance in distances],
             ]
