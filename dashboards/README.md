@@ -14,6 +14,7 @@ Import the JSON files without a datasource selector.
 Activities shows the selected activity, independent of the dashboard time range.
 Its variable uses SQL `__text` and `__value` columns for the label and activity ID.
 Its Fastest efforts table shows standard distances up to the reported activity distance.
+Heart rate and pace also share elapsed time in one panel. Each plot keeps its value colors.
 Day shows the samples within the time range. Its default time range is today.
 Its stat tiles show the last day in the time range and the night that ends on that day. Today counts so far.
 Health shows metrics within the time range. Daily averages include complete local days and exclude today.

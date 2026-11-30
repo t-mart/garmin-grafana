@@ -2115,7 +2115,7 @@
         "type": "grafana-postgresql-datasource",
         "uid": "garmin_timescaledb"
       },
-      "description": "Each bar starts at bedtime and ends at wake time. Bars for a week or a month show the average times. The Business Charts plugin draws it.",
+      "description": "Each bar starts at bedtime and ends at wake time. Bars for a week or a month show the average times.",
       "fieldConfig": {
         "defaults": {},
         "overrides": []

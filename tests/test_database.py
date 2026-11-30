@@ -112,10 +112,12 @@ class DatabaseTests(unittest.TestCase):
                         "fit_record",
                         {"activityId": activity_id},
                         [
-                            {"timestamp": at, "distance": 0},
+                            {"timestamp": at, "distance": 0, "heart_rate": 120},
                             {
                                 "timestamp": at + timedelta(seconds=seconds),
                                 "distance": 1000,
+                                "enhanced_speed": 3.0,
+                                "heart_rate": 130,
                             },
                         ],
                     )
@@ -131,6 +133,26 @@ class DatabaseTests(unittest.TestCase):
         for name, query in dashboard_queries():
             with self.subTest(query=name):
                 self.connection.execute(cast(LiteralString, expand(query))).fetchall()
+        activity_query = next(
+            query
+            for name, query in dashboard_queries()
+            if name == "activities.json:123:A"
+        )
+        activity_rows = self.connection.execute(
+            cast(LiteralString, expand(activity_query))
+        ).fetchall()
+        self.assertEqual([row["Heart rate"] for row in activity_rows], [120, 130])
+        self.assertIsNone(activity_rows[0]["Pace"])
+        self.assertAlmostEqual(activity_rows[1]["Pace"], 1609.344 / 3)
+        scatter_query = next(
+            query
+            for name, query in dashboard_queries()
+            if name == "activities.json:55:A"
+        )
+        scatter_rows = self.connection.execute(
+            cast(LiteralString, expand(scatter_query))
+        ).fetchall()
+        self.assertEqual([row["Pace (min/mi)"] for row in scatter_rows], [536])
         query = next(
             query
             for name, query in dashboard_queries()
