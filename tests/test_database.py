@@ -131,6 +131,19 @@ class DatabaseTests(unittest.TestCase):
         for name, query in dashboard_queries():
             with self.subTest(query=name):
                 self.connection.execute(cast(LiteralString, expand(query))).fetchall()
+        query = next(
+            query
+            for name, query in dashboard_queries()
+            if name == "activities.json:122:A"
+        )
+        activity_query = cast(LiteralString, expand(query, "2"))
+        rows = self.connection.execute(activity_query).fetchall()
+        self.assertEqual([row["Distance"] for row in rows], ["1 km"])
+        self.connection.execute(
+            'UPDATE garmin.activities SET distance = 900 WHERE "activityId" = 2'
+        )
+        rows = self.connection.execute(activity_query).fetchall()
+        self.assertEqual(rows, [])
         derive(self.store, [Distance("2 km", 2000)])
         self.assertEqual(
             self.count(

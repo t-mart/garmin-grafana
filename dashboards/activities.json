@@ -2630,6 +2630,53 @@
         }
       ],
       "type": "xychart"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "garmin_timescaledb"
+      },
+      "description": "The fastest stretch at each standard distance in this run. Distances above the activity total do not appear.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 107
+      },
+      "id": 122,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "pluginVersion": "12.0.0",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "garmin_timescaledb"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT e.distance AS \"Distance\", e.duration AS \"Time\", e.pace AS \"Pace\"\nFROM garmin.best_effort e JOIN garmin.activities a ON a.\"activityId\" = e.activity_id\nWHERE e.activity_id = ${Activity:sqlstring} AND e.meters <= a.distance\nORDER BY e.meters",
+          "format": "table",
+          "hide": false
+        }
+      ],
+      "title": "Fastest efforts",
+      "type": "table"
     }
   ],
   "refresh": "5m",
