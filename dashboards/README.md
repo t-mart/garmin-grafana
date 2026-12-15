@@ -13,6 +13,10 @@ Import the JSON files without a datasource selector.
 
 Activities shows the selected activity, independent of the dashboard time range.
 Its variable uses SQL `__text` and `__value` columns for the label and activity ID.
+Export for analysis uses that activity selection. Copy JSON copies the export; Download JSON saves it as a file.
+Show JSON displays selectable text. If clipboard access fails, the panel selects the text for manual copy.
+The collector prepares exports automatically. A pending export disables the controls.
+The panel uses the existing Business Charts plugin and PostgreSQL datasource.
 Its Fastest efforts table shows standard distances up to the reported activity distance.
 Start time and End time show elapsed time from the activity start.
 Start distance and End distance show the cumulative miles used by the effort calculation.

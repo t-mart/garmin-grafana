@@ -21,6 +21,13 @@ CREATE TABLE IF NOT EXISTS garmin.state (
     key text PRIMARY KEY,
     value jsonb NOT NULL
 );
+CREATE TABLE IF NOT EXISTS garmin.activity_export (
+    activity_id bigint PRIMARY KEY,
+    calculation_version integer NOT NULL,
+    source_fingerprint text NOT NULL,
+    document jsonb NOT NULL,
+    generated_at timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS garmin.activity_weather (
     activity_id bigint NOT NULL,
     time timestamptz NOT NULL,

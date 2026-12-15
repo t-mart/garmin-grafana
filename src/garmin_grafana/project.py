@@ -1,6 +1,6 @@
 import io
 import zipfile
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from typing import Any
 
 import fitdecode
@@ -320,8 +320,8 @@ def fit_files(content: bytes) -> list[bytes]:
         ]
 
 
-def fit(activity_id: str, content: bytes) -> list[Rows]:
-    messages: dict[str, dict[Any, Fields]] = {name: {} for name in FIT_MESSAGES}
+def fit_messages(content: bytes, names: Iterable[str]) -> Iterator[tuple[str, Fields]]:
+    names = set(names)
     for file in fit_files(content):
         with fitdecode.FitReader(
             io.BytesIO(file), error_handling=fitdecode.ErrorHandling.RAISE
@@ -329,17 +329,24 @@ def fit(activity_id: str, content: bytes) -> list[Rows]:
             for frame in reader:
                 if not isinstance(frame, fitdecode.FitDataMessage):
                     continue
-                if frame.name not in messages:
+                if frame.name not in names:
                     continue
                 fields = {
                     field.name: field.value
                     for field in frame.fields
                     if not field.name.startswith("unknown")
                     and not isinstance(field.value, tuple | list)
+                    and field.value is not None
                 }
-                identity = fields.get(FIT_MESSAGES[frame.name])
-                if identity is not None:
-                    messages[frame.name].setdefault(identity, {}).update(fields)
+                yield frame.name, fields
+
+
+def fit(activity_id: str, content: bytes) -> list[Rows]:
+    messages: dict[str, dict[Any, Fields]] = {name: {} for name in FIT_MESSAGES}
+    for name, fields in fit_messages(content, FIT_MESSAGES):
+        identity = fields.get(FIT_MESSAGES[name])
+        if identity is not None:
+            messages[name].setdefault(identity, {}).update(fields)
     key = {"activityId": int(activity_id)}
     return [
         rows(f"fit_{name}", key, values.values()) for name, values in messages.items()

@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import re
@@ -5,7 +6,9 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import LiteralString, cast
+from unittest.mock import patch
 
+from garmin_grafana import exports
 from garmin_grafana.derive import Distance, derive
 from garmin_grafana.project import project
 from garmin_grafana.storage import Rows, Store, connect
@@ -91,6 +94,73 @@ class DatabaseTests(unittest.TestCase):
         self.assertEqual(
             row, [{"timestamp": datetime(2000, 1, 1, tzinfo=UTC), "heartrate": 62}]
         )
+
+    def test_exports_cache_sources_and_replace_corrected_documents(self) -> None:
+        activity = {
+            "activityId": 91,
+            "activityType": {"typeId": 1, "typeKey": "running"},
+            "startTimeGMT": self.at.isoformat(),
+            "distance": 100,
+            "duration": 50,
+            "elapsedDuration": 50,
+        }
+        self.store.replace(
+            project("get_activities_by_date", "key", {"data": [activity]})
+        )
+        self.store.archive_file("91", b"not a FIT file")
+        with patch.object(
+            exports, "export_activity", wraps=exports.export_activity
+        ) as calculate:
+            exports.refresh_exports(self.store, "America/Chicago")
+            exports.refresh_exports(self.store, "America/Chicago")
+            self.assertEqual(calculate.call_count, 1)
+            self.assertEqual(
+                exports.read_export(self.store, 91)["summary"]["distance_m"], 100
+            )
+            self.assertIsNone(
+                exports.read_export(self.store, 91)["summary"]["run_distance_m"]
+            )
+            activity["distance"] = 110
+            self.store.replace(
+                project("get_activities_by_date", "key", {"data": [activity]})
+            )
+            exports.refresh_exports(self.store, "America/Chicago")
+            self.assertEqual(calculate.call_count, 2)
+            self.assertEqual(
+                exports.read_export(self.store, 91)["summary"]["distance_m"], 110
+            )
+            self.store.replace(
+                [
+                    Rows(
+                        "activity_weather",
+                        {"activity_id": 91},
+                        [{"time": self.at, "temperature_2m": 51}],
+                    )
+                ]
+            )
+            exports.refresh_exports(self.store, "America/Chicago")
+            self.assertEqual(calculate.call_count, 3)
+            self.assertEqual(
+                exports.read_export(self.store, 91)["context"]["temperature_f"], 51
+            )
+            content = b"corrected archive"
+            self.store.archive_file("91", content)
+            self.store.set_state(
+                "activity:91", {"file": hashlib.sha256(content).hexdigest()}
+            )
+            exports.refresh_exports(self.store, "America/Chicago")
+            self.assertEqual(calculate.call_count, 4)
+            with patch.object(exports, "CALCULATION_VERSION", 999):
+                exports.refresh_exports(self.store, "America/Chicago")
+            self.assertEqual(calculate.call_count, 5)
+            self.assertEqual(
+                self.count(
+                    "SELECT count(*) FROM garmin.activity_export WHERE activity_id = 91"
+                ),
+                1,
+            )
+        with self.assertRaises(ValueError):
+            exports.read_export(self.store, 999999)
 
     def test_best_efforts_recompute_and_dashboard_queries_execute(self) -> None:
         for activity_id, offset, seconds in ((1, 0, 400), (2, 1, 300)):

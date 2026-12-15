@@ -38,6 +38,7 @@ jobs:
       - run: uv run --no-sync ruff format --check .
       - run: uv run --no-sync ty check
       - run: uv run --no-sync python -m unittest discover --start-directory tests
+      - run: node --test tests/test_export_panel.mjs
 
   publish:
     needs: check

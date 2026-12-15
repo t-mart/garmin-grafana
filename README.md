@@ -74,6 +74,36 @@ Use `--once` for one cycle. Use `--force` to download unchanged activities again
 
 The collector archives all returned Garmin fields. It cannot retrieve data that Garmin no longer exposes through its APIs.
 
+## Activity exports
+
+In Activities, select an activity. Use **Copy JSON**, **Download JSON**, or **Show JSON** in **Export for analysis**.
+The export contains activity totals, movement totals, intervals, recovery heart rate, distance splits, events, weather, and quality notes.
+It excludes coordinates, account names, and device serial numbers.
+Native Garmin movement labels define run, walk, and stationary segments. Absent labels remain unknown.
+Sample gaps and timer pauses interrupt continuous runs. Source discrepancies remain explicit.
+
+The collector stores one JSON document per run in `garmin.activity_export`.
+It refreshes the document when source data, the calculation version, or the time zone changes.
+The dashboard and CLI read the same document. No export server or additional Grafana plugin is necessary.
+
+After an upgrade, run `init` to add the export table. The next collection cycle backfills archived runs automatically.
+No raw-table rebuild or Garmin download is necessary for that backfill.
+For an offline backfill, stop the collector before this command:
+
+```sh
+uv run --env-file .env.local garmin-grafana exports
+```
+
+The command reads the database archive and needs no Garmin login.
+To save a stored export through the CLI:
+
+```sh
+uv run --env-file .env.local garmin-grafana export --activity-id 25397631108 > activity.json
+```
+
+Workout intent, subjective notes, and official race results remain null unless a future context source supplies them.
+Historical comparisons are not part of this export version.
+
 
 ## Metrics
 
@@ -123,6 +153,7 @@ uv run ruff check .
 uv run ruff format --check .
 uv run ty check
 uv run python -m unittest discover --start-directory tests
+node --test tests/test_export_panel.mjs
 ```
 
 Set `TEST_DATABASE_URL` to the temporary database URI to include database and dashboard SQL checks.

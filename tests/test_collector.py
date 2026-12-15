@@ -5,10 +5,26 @@ from datetime import UTC, datetime
 from fitdecode.utils import compute_crc
 
 from garmin_grafana.derive import Distance, Point, best_efforts, fastest_window
-from garmin_grafana.project import fit, project
+from garmin_grafana.project import fit, fit_messages, project
 
 
 class ProjectionTests(unittest.TestCase):
+    def test_fit_message_reader_keeps_timer_events_with_the_same_timestamp(
+        self,
+    ) -> None:
+        definition = bytes([0x40, 0, 0]) + struct.pack("<H", 21) + bytes([3])
+        definition += bytes([253, 4, 0x86, 0, 1, 0, 1, 1, 0])
+        data = definition
+        for event_type in (0, 4):
+            data += bytes([0]) + struct.pack("<IBB", 1000000000, 0, event_type)
+        content = struct.pack("<BBHI4s", 12, 0x10, 2100, len(data), b".FIT") + data
+        content += struct.pack("<H", compute_crc(content))
+        events = list(fit_messages(content, ("event",)))
+        self.assertEqual(
+            [fields["event_type"] for _, fields in events], ["start", "stop_all"]
+        )
+        self.assertEqual(events[0][1]["timestamp"], events[1][1]["timestamp"])
+
     def test_best_effort_uses_elapsed_samples(self) -> None:
         points = [
             Point(0, 0),

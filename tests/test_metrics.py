@@ -117,7 +117,11 @@ class MetricsTests(unittest.TestCase):
         store = Mock()
         source = Mock(stop=Event())
         source.day.side_effect = [False, True]
-        with patch.object(cli, "derive"), patch.object(cli, "collect_weather"):
+        with (
+            patch.object(cli, "derive"),
+            patch.object(cli, "collect_weather"),
+            patch.object(cli, "refresh_exports"),
+        ):
             complete = metrics.observe_cycle(
                 lambda: cli.collect_cycle(
                     store, source, date(2026, 10, 7), date(2026, 10, 8), {"steps"}, True

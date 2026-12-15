@@ -1,4 +1,5 @@
 import argparse
+import json
 import logging
 import os
 import signal
@@ -16,6 +17,7 @@ from .collector import (
     rebuild,
 )
 from .derive import DISTANCES, derive
+from .exports import read_export, refresh_exports
 from .metrics import observe_cycle, serve
 from .storage import Store, connect
 
@@ -25,7 +27,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument(
         "command",
         nargs="?",
-        choices=("sync", "init", "login", "derive", "rebuild"),
+        choices=("sync", "init", "login", "derive", "rebuild", "exports", "export"),
         default="sync",
     )
     result.add_argument(
@@ -39,6 +41,9 @@ def parser() -> argparse.ArgumentParser:
     )
     result.add_argument(
         "--force", action="store_true", help="Download unchanged activities again."
+    )
+    result.add_argument(
+        "--activity-id", type=int, help="Activity ID for the export command."
     )
     return result
 
@@ -66,6 +71,15 @@ def run(args: argparse.Namespace) -> None:
         if args.command == "init":
             store.initialize()
             return
+        if args.command == "export":
+            if args.activity_id is None:
+                raise ValueError("Use --activity-id with the export command.")
+            print(
+                json.dumps(
+                    read_export(store, args.activity_id), indent=2, allow_nan=False
+                )
+            )
+            return
         acquired = connection.execute(
             "SELECT pg_try_advisory_lock(74190326) AS acquired"
         ).fetchone()
@@ -74,10 +88,15 @@ def run(args: argparse.Namespace) -> None:
         if args.command == "rebuild":
             rebuild(store)
             derive(store, DISTANCES)
+            refresh_exports(store, zone.key)
             return
         if args.command == "derive":
             derive(store, DISTANCES)
             collect_weather(store)
+            refresh_exports(store, zone.key)
+            return
+        if args.command == "exports":
+            refresh_exports(store, zone.key)
             return
         stop = Event()
         for sig in (signal.SIGINT, signal.SIGTERM):
@@ -133,6 +152,8 @@ def collect_cycle(
         raise InterruptedError("Collection stopped.")
     derive(store, DISTANCES)
     collect_weather(store)
+    zone = os.getenv("USER_TIMEZONE") or os.getenv("TZ") or "America/Chicago"
+    refresh_exports(store, zone)
     if collector.stop.is_set():
         raise InterruptedError("Collection stopped.")
     if complete and automatic:
