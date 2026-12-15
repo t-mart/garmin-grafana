@@ -51,6 +51,3 @@ Configure a Grafana PostgreSQL datasource with your database and the UID
 | [Day](dashboards/day.json)               | Daily health, activity totals, and sleep detail.                                     |
 | [Trends](dashboards/trends.json)         | Changes over time in activity, sleep, fitness, and body composition.                 |
 | [Records](dashboards/records.json)       | Best efforts, record progression, distance totals, and step records.                 |
-
-The JSON summarizes an activity's intervals, movement, heart rate, and data
-quality, and can provide context for an LLM coach.
