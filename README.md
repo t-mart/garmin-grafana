@@ -76,7 +76,7 @@ The collector archives all returned Garmin fields. It cannot retrieve data that 
 
 ## Activity exports
 
-In Activities, select an activity. Use **Copy JSON**, **Download JSON**, or **Show JSON** in **Export for analysis**.
+In Activities, select an activity. Use **Copy JSON** below the stat grid.
 The export contains activity totals, movement totals, intervals, recovery heart rate, distance splits, events, weather, and quality notes.
 It excludes coordinates, account names, and device serial numbers.
 Native Garmin movement labels define run, walk, and stationary segments. Absent labels remain unknown.
