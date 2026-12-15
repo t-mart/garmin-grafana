@@ -162,6 +162,94 @@ class DatabaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             exports.read_export(self.store, 999999)
 
+    def test_exports_select_weight_at_start_and_refresh_corrections(self) -> None:
+        self.store.replace(
+            project(
+                "get_activities_by_date",
+                "key",
+                {
+                    "data": [
+                        {
+                            "activityId": 92,
+                            "activityType": {"typeId": 1, "typeKey": "running"},
+                            "startTimeGMT": self.at.isoformat(),
+                            "duration": 50,
+                        }
+                    ]
+                },
+            )
+        )
+
+        def weigh(sample: int, seconds: int, grams: float | None) -> None:
+            self.store.replace(
+                [
+                    Rows(
+                        "allWeightMetrics",
+                        {"samplePk": sample},
+                        [
+                            {
+                                "timestampGMT": self.at + timedelta(seconds=seconds),
+                                "weight": grams,
+                            }
+                        ],
+                    )
+                ]
+            )
+
+        with patch.object(
+            exports, "export_activity", wraps=exports.export_activity
+        ) as calculate:
+            exports.refresh_exports(self.store, "America/Chicago")
+            self.assertIsNone(
+                exports.read_export(self.store, 92)["context"]["body_weight_lb"]
+            )
+            weigh(1, -86400, 100000)
+            exports.refresh_exports(self.store, "America/Chicago")
+            self.assertEqual(calculate.call_count, 2)
+            context = exports.read_export(self.store, 92)["context"]
+            self.assertEqual(context["body_weight_lb"], 220.462)
+            self.assertEqual(
+                datetime.fromisoformat(context["body_weight_measured_at"]),
+                self.at - timedelta(days=1),
+            )
+
+            weigh(2, 1, 110000)
+            for sample, grams in enumerate(
+                (None, 0, -100, float("nan"), float("inf")), 3
+            ):
+                weigh(sample, -1, grams)
+            exports.refresh_exports(self.store, "America/Chicago")
+            self.assertEqual(calculate.call_count, 2)
+
+            weigh(8, 0, 99000)
+            weigh(9, 0, 98000)
+            exports.refresh_exports(self.store, "America/Chicago")
+            self.assertEqual(calculate.call_count, 3)
+            context = exports.read_export(self.store, 92)["context"]
+            self.assertEqual(context["body_weight_lb"], 216.053)
+            self.assertEqual(
+                datetime.fromisoformat(context["body_weight_measured_at"]), self.at
+            )
+
+            weigh(9, 0, 97000)
+            exports.refresh_exports(self.store, "America/Chicago")
+            self.assertEqual(calculate.call_count, 4)
+            self.assertEqual(
+                exports.read_export(self.store, 92)["context"]["body_weight_lb"],
+                213.848,
+            )
+            query = next(
+                query
+                for name, query in dashboard_queries()
+                if name == "activities.json:127:A"
+            )
+            self.assertEqual(
+                self.connection.execute(
+                    cast(LiteralString, expand(query, "92"))
+                ).fetchall(),
+                [{"Value": 213.848}],
+            )
+
     def test_best_efforts_recompute_and_dashboard_queries_execute(self) -> None:
         for activity_id, offset, seconds in ((1, 0, 400), (2, 1, 300)):
             at = self.at + timedelta(days=offset)

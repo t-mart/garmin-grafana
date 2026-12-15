@@ -101,8 +101,68 @@
           "hide": false
         }
       ],
-      "title": "Distance",
+      "title": "Total distance",
       "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "garmin_timescaledb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 2,
+          "unit": "lengthmi",
+          "custom": {},
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 0
+      },
+      "id": 125,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": false
+      },
+      "pluginVersion": "13.0.2",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "garmin_timescaledb"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT (document #>> '{summary,run_distance_m}')::double precision / 1609.344 AS \"Value\"\nFROM garmin.activity_export\nWHERE activity_id = ${Activity:sqlstring}",
+          "format": "table",
+          "hide": false
+        }
+      ],
+      "title": "Run distance",
+      "type": "stat",
+      "description": "Distance from samples within Garmin run segments. Walk segments do not count. No data means that the export lacks run measurements."
     },
     {
       "datasource": {
@@ -124,7 +184,7 @@
       "gridPos": {
         "h": 4,
         "w": 4,
-        "x": 4,
+        "x": 8,
         "y": 0
       },
       "id": 111,
@@ -182,7 +242,7 @@
       "gridPos": {
         "h": 4,
         "w": 4,
-        "x": 8,
+        "x": 12,
         "y": 0
       },
       "id": 112,
@@ -217,8 +277,68 @@
           "hide": false
         }
       ],
-      "title": "Pace (min/mi)",
+      "title": "Overall pace (min/mi)",
       "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "garmin_timescaledb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "dthms",
+          "custom": {},
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 0
+      },
+      "id": 126,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": false
+      },
+      "pluginVersion": "13.0.2",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "garmin_timescaledb"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT (document #>> '{summary,run_pace_s_per_mi}')::double precision AS \"Value\"\nFROM garmin.activity_export\nWHERE activity_id = ${Activity:sqlstring}",
+          "format": "table",
+          "hide": false
+        }
+      ],
+      "title": "Run pace (min/mi)",
+      "type": "stat",
+      "description": "Average pace from run time divided by run distance. Walk segments and timer pauses do not count."
     },
     {
       "datasource": {
@@ -240,7 +360,7 @@
       "gridPos": {
         "h": 4,
         "w": 4,
-        "x": 12,
+        "x": 20,
         "y": 0
       },
       "id": 113,
@@ -276,122 +396,6 @@
         }
       ],
       "title": "Average heart rate",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "garmin_timescaledb"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "fixedColor": "text",
-            "mode": "fixed"
-          },
-          "decimals": 0,
-          "unit": "suffix: bpm",
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 16,
-        "y": 0
-      },
-      "id": 114,
-      "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "value",
-        "wideLayout": false
-      },
-      "pluginVersion": "13.0.2",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "garmin_timescaledb"
-          },
-          "editorMode": "code",
-          "rawQuery": true,
-          "rawSql": "SELECT \"maxHR\" AS \"Value\"\nFROM garmin.activities\nWHERE \"activityId\" = ${Activity:sqlstring}",
-          "format": "table",
-          "hide": false
-        }
-      ],
-      "title": "Maximum heart rate",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "garmin_timescaledb"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "fixedColor": "text",
-            "mode": "fixed"
-          },
-          "decimals": 0,
-          "unit": "lengthft",
-          "custom": {}
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 20,
-        "y": 0
-      },
-      "id": 115,
-      "options": {
-        "colorMode": "none",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "value",
-        "wideLayout": false
-      },
-      "pluginVersion": "13.0.2",
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "garmin_timescaledb"
-          },
-          "editorMode": "code",
-          "rawQuery": true,
-          "rawSql": "SELECT \"elevationGain\" * 3.28084 AS \"Value\"\nFROM garmin.activities\nWHERE \"activityId\" = ${Activity:sqlstring}",
-          "format": "table",
-          "hide": false
-        }
-      ],
-      "title": "Elevation gain",
       "type": "stat"
     },
     {
@@ -747,6 +751,182 @@
       "description": "Weather data by Open-Meteo.com (CC BY 4.0) for the hour nearest to the start."
     },
     {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "garmin_timescaledb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 1,
+          "unit": "masslb",
+          "custom": {},
+          "noValue": "No data"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 8
+      },
+      "id": 127,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": false
+      },
+      "pluginVersion": "13.0.2",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "garmin_timescaledb"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT (document #>> '{context,body_weight_lb}')::double precision AS \"Value\"\nFROM garmin.activity_export\nWHERE activity_id = ${Activity:sqlstring}",
+          "format": "table",
+          "hide": false
+        }
+      ],
+      "title": "Body weight",
+      "type": "stat",
+      "description": "Latest valid weight measurement at or before the activity start. The JSON includes its timestamp. No data means no prior measurement exists."
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "garmin_timescaledb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "suffix: bpm",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 8
+      },
+      "id": 114,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": false
+      },
+      "pluginVersion": "13.0.2",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "garmin_timescaledb"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT \"maxHR\" AS \"Value\"\nFROM garmin.activities\nWHERE \"activityId\" = ${Activity:sqlstring}",
+          "format": "table",
+          "hide": false
+        }
+      ],
+      "title": "Maximum heart rate",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "garmin_timescaledb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "fixedColor": "text",
+            "mode": "fixed"
+          },
+          "decimals": 0,
+          "unit": "lengthft",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 8
+      },
+      "id": 115,
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "value",
+        "wideLayout": false
+      },
+      "pluginVersion": "13.0.2",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "garmin_timescaledb"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT \"elevationGain\" * 3.28084 AS \"Value\"\nFROM garmin.activities\nWHERE \"activityId\" = ${Activity:sqlstring}",
+          "format": "table",
+          "hide": false
+        }
+      ],
+      "title": "Elevation gain",
+      "type": "stat"
+    },
+    {
       "id": 124,
       "title": "",
       "type": "volkovlabs-echarts-panel",
@@ -755,7 +935,7 @@
         "h": 2,
         "w": 4,
         "x": 0,
-        "y": 8
+        "y": 12
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -927,7 +1107,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 10
+        "y": 14
       },
       "id": 102,
       "options": {
@@ -1006,7 +1186,7 @@
         "h": 11,
         "w": 12,
         "x": 0,
-        "y": 19
+        "y": 23
       },
       "id": 50,
       "options": {
@@ -1212,7 +1392,7 @@
         "h": 11,
         "w": 12,
         "x": 12,
-        "y": 19
+        "y": 23
       },
       "id": 49,
       "options": {
@@ -1494,7 +1674,7 @@
         "h": 15,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 34
       },
       "id": 123,
       "options": {
@@ -1629,7 +1809,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 45
+        "y": 49
       },
       "id": 61,
       "options": {
@@ -1721,7 +1901,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 53
+        "y": 57
       },
       "id": 46,
       "options": {
@@ -1813,7 +1993,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 61
+        "y": 65
       },
       "id": 104,
       "options": {
@@ -1929,7 +2109,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 69
+        "y": 73
       },
       "id": 105,
       "options": {
@@ -2045,7 +2225,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 77
+        "y": 81
       },
       "id": 106,
       "options": {
@@ -2161,7 +2341,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 85
+        "y": 89
       },
       "id": 107,
       "options": {
@@ -2293,7 +2473,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 101
+        "y": 105
       },
       "id": 55,
       "options": {
@@ -2431,7 +2611,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 109
+        "y": 113
       },
       "id": 122,
       "options": {

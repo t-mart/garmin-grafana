@@ -30,7 +30,7 @@ def refresh_exports(store: Store, timezone: str) -> None:
         SELECT a."activityId", a."startTimeGMT", a.distance, a.duration,
                a."elapsedDuration", a."movingDuration", a."averageHR", a."maxHR",
                a."elevationGain", a."elevationLoss", a.calories, t."typeKey" AS sport,
-               f.digest AS file_digest, w.weather,
+               f.digest AS file_digest, w.weather, b.body_weight,
                x.source_fingerprint, x.calculation_version
         FROM garmin.activities a
         JOIN garmin."activityType" t ON t."typeId" = a."activityType"
@@ -46,6 +46,14 @@ def refresh_exports(store: Store, timezone: str) -> None:
             ORDER BY abs(extract(epoch FROM w.time - a."startTimeGMT")), w.time
             LIMIT 1
         ) w ON true
+        LEFT JOIN LATERAL (
+            SELECT jsonb_build_object('weight', weight, 'time', "timestampGMT") AS body_weight
+            FROM garmin."allWeightMetrics"
+            WHERE "timestampGMT" <= a."startTimeGMT"
+              AND weight > 0 AND weight < 'Infinity'::float8
+            ORDER BY "timestampGMT" DESC, "samplePk" DESC
+            LIMIT 1
+        ) b ON true
         LEFT JOIN garmin.activity_export x ON x.activity_id = a."activityId"
         WHERE t."typeKey" LIKE '%running%' AND a."startTimeGMT" IS NOT NULL
         ORDER BY a."startTimeGMT" DESC
@@ -58,12 +66,19 @@ def refresh_exports(store: Store, timezone: str) -> None:
             not in {
                 "file_digest",
                 "weather",
+                "body_weight",
                 "source_fingerprint",
                 "calculation_version",
             }
         }
         fingerprint = digest(
-            [activity, source["file_digest"], source["weather"], timezone]
+            [
+                activity,
+                source["file_digest"],
+                source["weather"],
+                source["body_weight"],
+                timezone,
+            ]
         )
         if (
             source["source_fingerprint"] == fingerprint
@@ -89,7 +104,12 @@ def refresh_exports(store: Store, timezone: str) -> None:
                         "The archived activity file cannot be decoded. The export contains source activity totals only."
                     )
         document = export_activity(
-            activity, messages, source["weather"], timezone, warnings
+            activity,
+            messages,
+            source["weather"],
+            timezone,
+            warnings,
+            body_weight=source["body_weight"],
         )
         store.connection.execute(
             """

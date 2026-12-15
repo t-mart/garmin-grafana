@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from .derive import METERS_PER_MILE
 from .storage import Fields
 
-CALCULATION_VERSION = 1
+CALCULATION_VERSION = 2
 MAX_SAMPLE_GAP_S = 10
 MAX_DISTANCE_SPEED_M_S = 15
 KINDS = ("run", "walk", "stationary", "unknown")
@@ -601,6 +601,8 @@ def export_activity(
     weather: Fields | None,
     timezone: str,
     warnings: Sequence[str] = (),
+    *,
+    body_weight: Fields | None = None,
 ) -> Fields:
     start = moment(activity.get("startTimeGMT"))
     if start is None:
@@ -880,7 +882,6 @@ def export_activity(
             "humidity_pct",
             "dew_point_f",
             "weather_notes",
-            "body_weight_lb",
             "rpe_0_10",
             "breathing_notes",
             "notes",
@@ -889,7 +890,22 @@ def export_activity(
         )
     )
     weather_time = moment(weather.get("time"))
+    body_weight = body_weight or {}
+    weight_g = number(body_weight.get("weight"))
+    weight_time = moment(body_weight.get("time"))
+    has_weight = (
+        weight_g is not None
+        and weight_g > 0
+        and weight_time is not None
+        and weight_time <= start
+    )
     context.update(
+        body_weight_lb=weight_g / 453.59237
+        if has_weight and weight_g is not None
+        else None,
+        body_weight_measured_at=weight_time.isoformat()
+        if has_weight and weight_time
+        else None,
         temperature_f=number(weather.get("temperature_2m")),
         humidity_pct=number(weather.get("relative_humidity_2m")),
         apparent_temperature_f=number(weather.get("apparent_temperature")),

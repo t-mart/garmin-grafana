@@ -53,6 +53,38 @@ class ExportTests(unittest.TestCase):
     def export(self) -> dict:
         return export_activity(self.activity, self.messages, None, "America/Chicago")
 
+    def test_weight_has_measurement_time_and_uses_pounds(self) -> None:
+        measured = self.start - timedelta(hours=4)
+        result = export_activity(
+            self.activity,
+            self.messages,
+            None,
+            "America/Chicago",
+            body_weight={"weight": 100000, "time": measured.isoformat()},
+        )
+        self.assertEqual(result["context"]["body_weight_lb"], 220.462)
+        self.assertEqual(
+            result["context"]["body_weight_measured_at"], measured.isoformat()
+        )
+        for weight in (
+            None,
+            {"weight": 100000},
+            {"weight": 0, "time": measured},
+            {"weight": float("nan"), "time": measured},
+            {"weight": float("inf"), "time": measured},
+            {"weight": 100000, "time": self.start + timedelta(seconds=1)},
+        ):
+            with self.subTest(weight=weight):
+                context = export_activity(
+                    self.activity,
+                    {},
+                    None,
+                    "America/Chicago",
+                    body_weight=weight,
+                )["context"]
+                self.assertIsNone(context["body_weight_lb"])
+                self.assertIsNone(context["body_weight_measured_at"])
+
     def test_full_export_uses_weighted_samples_and_keeps_partial_split(self) -> None:
         result = self.export()
         summary = result["summary"]
