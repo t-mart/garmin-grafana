@@ -63,7 +63,8 @@ function setup({ blocked = false, raw, state = 'Done' } = {}) {
 
 test('the single button copies the standalone document and briefly confirms success', async () => {
   const page = setup();
-  assert.equal(page.root.children.length, 1);
+  assert.equal(page.root.children.length, 2);
+  assert.equal(page.root.children[1].textContent, 'Copy a workout summary as JSON to share with an LLM coach.');
   assert.equal(page.button.textContent, 'Copy JSON');
   await page.button.click();
   assert.deepEqual(JSON.parse(page.copied[0]), page.document);
@@ -77,7 +78,7 @@ test('clipboard denial displays a notification without extra panel content', asy
   await page.button.click();
   assert.equal(page.errors.length, 1);
   assert.match(page.errors[0][0], /Could not copy JSON/);
-  assert.equal(page.root.children.length, 1);
+  assert.equal(page.root.children.length, 2);
   assert.equal(page.button.textContent, 'Copy JSON');
 });
 
